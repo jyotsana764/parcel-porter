@@ -1,12 +1,19 @@
 # Parcel Porter
 
-A free daily warehouse puzzle. Push every parcel onto a red pad. You can push, but you cannot pull.
+A lightweight, mobile-friendly warehouse puzzle game. Push every parcel onto a red pad; you can push but cannot pull.
 
-## Play
+## 35 levels
 
-- Arrow keys or WASD: move
-- Z: undo
-- R: restart
-- Phone or tablet: tap the large directional buttons or swipe on the board
+The game has seven classic puzzles followed by six five-level chapters. Each chapter introduces a new mechanic: sliding ice, conveyors, paired portals, switches and gates, one-way tracks, then a mixed warehouse gauntlet. Later stages add more crates and combine mechanics.
 
-The daily challenge rotates through the seven built-in levels. Progress is saved on the current device.
+## Daily play
+
+Choose **Today's challenge** for the level selected for the current day. Regular level progress and daily completion are saved on the device.
+
+## Controls
+
+Desktop: arrows or WASD to move, Z to undo, R to restart. Mobile: swipe the board or tap the large on-screen arrows. The layout adjusts for phone screens.
+
+## Hosting
+
+The game runs entirely in the browser and makes no gameplay API requests. It is a static HTML file and is published at https://jyotsana764.github.io/parcel-porter/.
