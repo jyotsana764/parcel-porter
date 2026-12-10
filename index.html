@@ -3,23 +3,25 @@
 <head>
 <meta charset="utf-8">
 <title>Parcel Porter</title>
-<meta name="claude:search" content="Parcel Porter is a push-box puzzle game in the style of Sokoban. Guide a small delivery robot through 7 warehouse levels, pushing parcels onto the red drop pads. Includes undo, restart, move counter, star ratings against a perfect-solution par, keyboard, swipe and on-screen controls. Every level is verified solvable.">
+<meta name="description" content="Play Parcel Porter, a free daily warehouse puzzle with 35 levels, phone-friendly controls, and new mechanics every five levels.">
+<meta name="claude:search" content="Parcel Porter is a free warehouse push-box puzzle with 35 levels, daily play, mobile controls, and a new mechanic every five levels: ice, conveyors, portals, switches and gates, one-way tiles, and mixed final challenges.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#dcece8;--fg:#173038;--card:#f6fbfa;--wall:#2e4a52;--wall2:#436973;--fl1:#f6fbfa;--fl2:#e6f2ef;--box:#e0a145;--tape:#b9772a;--ok:#3bb273;--pad:#e2504a;--bot:#3a5bd9;--mut:#587078;
+:root{--bg:#dcece8;--fg:#173038;--card:#f6fbfa;--wall:#2e4a52;--wall2:#436973;--fl1:#f6fbfa;--fl2:#e6f2ef;--box:#e0a145;--tape:#b9772a;--ok:#3bb273;--pad:#e2504a;--bot:#3a5bd9;--mut:#587078;--ice:#bdeaff;--belt:#b8e3d1;--gate:#d97753;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1b1e;--fg:#e4f2ef;--card:#16292e;--wall:#3d5c66;--wall2:#587f8b;--fl1:#1a323a;--fl2:#173039;--mut:#8fb0b8}}
-:root[data-theme="dark"]{--bg:#0e1b1e;--fg:#e4f2ef;--card:#16292e;--wall:#3d5c66;--wall2:#587f8b;--fl1:#1a323a;--fl2:#173039;--mut:#8fb0b8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1b1e;--fg:#e4f2ef;--card:#16292e;--wall:#3d5c66;--wall2:#587f8b;--fl1:#1a323a;--fl2:#173039;--mut:#8fb0b8;--ice:#3f849b;--belt:#396b5c;--gate:#aa533b}}
+:root[data-theme="dark"]{--bg:#0e1b1e;--fg:#e4f2ef;--card:#16292e;--wall:#3d5c66;--wall2:#587f8b;--fl1:#1a323a;--fl2:#173039;--mut:#8fb0b8;--ice:#3f849b;--belt:#396b5c;--gate:#aa533b}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font:500 16px/1.4 Rubik,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 main{max-width:600px;margin:0 auto;padding:14px 14px 30px;text-align:center}
 h1{margin:0;font-size:clamp(1.8rem,7vw,2.5rem);font-weight:700;letter-spacing:-.02em}
 .sub{color:var(--mut);margin:2px 0 12px}
-.lv{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.lv{display:flex;gap:6px;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding:2px 2px 8px;margin-bottom:8px;scrollbar-width:thin;overscroll-behavior-x:contain}
 .lv button{min-width:46px;border:2px solid var(--wall);background:var(--card);color:var(--fg);border-radius:10px;padding:3px 6px;font:700 1rem Rubik,sans-serif;cursor:pointer;line-height:1.1}
 .lv button small{display:block;font-size:.65rem;color:var(--box);letter-spacing:1px;min-height:.8rem}
 .lv button.on{background:var(--wall);color:#fff}
+.chapter{min-height:1.4em;margin:0 0 8px;font-size:.9rem}
 .st{display:flex;justify-content:center;gap:18px;margin-bottom:10px;font-weight:700}
 .st span b{color:var(--bot)}
 @media (prefers-color-scheme:dark){.st span b{color:#8fa6ff}}
@@ -42,7 +44,7 @@ canvas{display:block;border-radius:14px;touch-action:none;background:var(--bg)}
  main{padding:10px 10px calc(20px + env(safe-area-inset-bottom,0px))}
  h1{font-size:1.8rem}
  .sub{margin:2px 0 8px}
- .lv{gap:5px;margin-bottom:8px}
+ .lv{gap:5px;margin-bottom:5px}
  .lv button{min-width:44px;min-height:44px;padding:5px}
  .st{gap:14px;margin-bottom:7px;font-size:.95rem}
  .pad{grid-template-columns:repeat(3,68px);grid-template-rows:repeat(2,68px);gap:7px;margin:10px 0 8px}
@@ -58,6 +60,7 @@ canvas{display:block;border-radius:14px;touch-action:none;background:var(--bg)}
 <h1>Parcel Porter</h1>
 <p class="sub">Push every parcel onto a red pad. You can only push, never pull.</p>
 <div class="lv" id="lv"></div>
+<p class="sub chapter" id="chapter" aria-live="polite"></p>
 <button class="btn" id="daily">Today's challenge</button><p class="sub" id="dailyStatus" aria-live="polite"></p>
 <div class="st"><span>Moves <b id="mv">0</b></span><span>Pushes <b id="ps">0</b></span><span>Par <b id="pr">0</b></span></div>
 <div class="wrap" id="wrap"><canvas id="cv"></canvas>
@@ -71,37 +74,98 @@ canvas{display:block;border-radius:14px;touch-action:none;background:var(--bg)}
 </main>
 <script>
 const $=s=>document.querySelector(s),cv=$('#cv'),ctx=cv.getContext('2d');
-/* m = perfect-solution move count, verified by a solver */
-const LV=[
+const BASE_LV=[
  {m:6,t:["#######","#     #","#  $  #","# @  .#","#     #","#######"]},
  {m:7,t:["#######","#.    #","# $$ .#","#  @  #","#######"]},
  {m:11,t:["#######","#  #  #","# $ . #","#  @  #","# $ . #","#  #  #","#######"]},
  {m:18,t:["########","#  ..  #","# $$ # #","#  @   #","# $ $  #","#  ..  #","########"]},
- {m:23,t:["########","#      #","# .$$. #","#  @   #","# .$$. #","#      #","########"]},
- {m:24,t:["#########","#   #   #","# $ # . #","# $@  . #","#   #   #","#########"]},
- {m:29,t:["#########","#   .   #","# $ # $ #","#.  @  .#","# $ # $ #","#   .   #","#########"]}];
+ {m:23,t:["########","#      #","# .$$. #","#  @   #","# .$$. #","#      #","########"]}];
+const CHAPTERS=[
+ {name:'Ice Run',hint:'Crates slide across ice until blocked.'},
+ {name:'Conveyor Tunnels',hint:'Crates ride belts in the arrow direction.'},
+ {name:'Portal Depot',hint:'Crates entering a portal appear at its partner.'},
+ {name:'Switch & Gate',hint:'Park a crate on a switch to open the gates.'},
+ {name:'One-Way Tracks',hint:'Crates can enter arrow tiles only in that direction.'},
+ {name:'Warehouse Gauntlet',hint:'Combine the new mechanics from earlier chapters.'}
+];
+const BELT_DIR={R:[1,0],L:[-1,0],D:[0,1],U:[0,-1]},ARROW_DIR={'>':[1,0],'<':[-1,0],'v':[0,1],'^':[0,-1]};
+const PORTAL_PAIRS=[['a','b'],['c','d'],['e','f'],['h','i']];
+function makeLaneStage(stage,mechanics,count){
+ const g=Array.from({length:9},(_,y)=>Array.from({length:9},(_,x)=>x===0||y===0||x===8||y===8?'#':' '));
+ const horizontal=stage%2===1,dir=Math.floor((stage-1)/2)%2===0?1:-1;
+ const lanes=count===1?[stage%2?4:2]:count===2?[2,6]:count===3?[1,4,7]:[1,3,5,7];
+ const set=(x,y,c)=>{g[y][x]=c};let playerPlaced=false;
+ for(let i=0;i<count;i++){
+  const mechanic=Array.isArray(mechanics)?mechanics[i%mechanics.length]:mechanics;
+  let px,py,bx,by,gx,gy;
+  if(horizontal){
+   py=by=gy=lanes[i];px=dir>0?1:7;bx=dir>0?2:6;gx=dir>0?(mechanic==='portal'||stage%3?7:6):(mechanic==='portal'||stage%3?1:2);
+  }else{
+   px=bx=gx=lanes[i];py=dir>0?1:7;by=dir>0?2:6;gy=dir>0?(mechanic==='portal'||stage%3?7:6):(mechanic==='portal'||stage%3?1:2);
+  }
+  if(!playerPlaced){set(px,py,'@');playerPlaced=true}else set(bx,by,'$');
+  if(i===0)set(bx,by,'$');
+  const path=[];let x=bx+ (horizontal?dir:0),y=by+(horizontal?0:dir);
+  while(x!==gx||y!==gy){path.push([x,y]);x+=horizontal?dir:0;y+=horizontal?0:dir}
+  if(mechanic==='ice')path.forEach(([a,b])=>set(a,b,'~'));
+  else if(mechanic==='belt')path.forEach(([a,b])=>set(a,b,horizontal?(dir>0?'R':'L'):(dir>0?'D':'U')));
+  else if(mechanic==='portal'){
+   const pair=PORTAL_PAIRS[i%PORTAL_PAIRS.length];
+   if(path.length>=3){set(...path[1],pair[0]);set(...path[path.length-1],pair[1])}
+  }else if(mechanic==='oneway'){
+   if(path.length)set(...path[Math.floor(path.length/2)],horizontal?(dir>0?'>':'<'):(dir>0?'v':'^'));
+  }
+  if((mechanic==='switch'||Array.isArray(mechanics)&&i===0)&&i===0)set(gx,gy,'s');else set(gx,gy,'.');
+  if((mechanic==='gate'||Array.isArray(mechanics)&&i===0)&&i===0&&path.length)set(...path[Math.min(1,path.length-1)],'g');
+ }
+ return {m:12+stage*2+count*4,t:g.map(row=>row.join(''))};
+}
+function makeGateStage(stage,count){
+ const g=Array.from({length:9},(_,y)=>Array.from({length:9},(_,x)=>x===0||y===0||x===8||y===8?'#':' '));
+ g[2][1]='@';g[2][2]='$';g[2][3]='s';
+ g[4][2]='$';g[4][3]='g';if(stage%2===0)g[4][5]='g';g[4][7]='.';
+ if(count>2){g[6][2]='$';g[6][7]='.'}
+ return {m:20+stage*2+count*4,t:g.map(row=>row.join(''))};
+}
+function makeStage(stage){
+ const chapter=Math.ceil(stage/5),step=(stage-1)%5;
+ if(chapter===1)return makeLaneStage(stage,'ice',step<3?1:2);
+ if(chapter===2)return makeLaneStage(stage,'belt',step<2?1:step<4?2:3);
+ if(chapter===3)return makeLaneStage(stage,'portal',step<2?1:step<4?2:3);
+ if(chapter===4)return makeGateStage(stage,step<2?2:3);
+ if(chapter===5)return makeLaneStage(stage,'oneway',step<2?2:step<4?3:4);
+ return makeLaneStage(stage,['ice','belt','portal','oneway'],step<2?3:4);
+}
+const LV=[...BASE_LV,...Array.from({length:30},(_,i)=>makeStage(i+1))];
 let prog={};try{prog=JSON.parse(localStorage.getItem('pp-stars')||'{}')}catch(e){}
 const todayKey=()=>new Date().toISOString().slice(0,10);
 const dailyLevel=()=>Math.floor(Date.now()/86400000)%LV.length;
 let dailyMode=false;
 function dailyStatus(){let saved={};try{saved=JSON.parse(localStorage.getItem('pp-daily')||'{}')}catch(e){}const complete=saved.date===todayKey();$('#dailyStatus').textContent=complete?'Daily challenge complete — come back tomorrow!':'A fresh warehouse every day. Progress saves on this device.';$('#daily').textContent=complete?'Today’s challenge complete':'Today’s challenge · Level '+(dailyLevel()+1)}
-let cur=0,W,H,T,Wl,Fl,P,B,hist,moves,pushes,done,tile=40,dpr=1;
-const key=(x,y)=>y*W+x,wall=(x,y)=>x<0||y<0||x>=W||y>=H||Wl.has(key(x,y));
+let cur=0,W,H,T,Wl,Fl,P,B,Ice,Belts,PortalTiles,Portals,Switches,Gates,OneWay,hist,moves,pushes,done,tile=40,dpr=1;
+const key=(x,y)=>y*W+x;
+const gateOpen=()=>Switches&&[...Switches].some(k=>B&&B.some(([x,y])=>key(x,y)===k));
+const wall=(x,y)=>{const k=key(x,y);return x<0||y<0||x>=W||y>=H||Wl.has(k)||(Gates?.has(k)&&!gateOpen())};
 const starsFor=(n,m)=>n<=Math.ceil(m*1.3)?3:n<=Math.ceil(m*1.8)?2:1;
+function chapterText(i){if(i<5)return 'Classic puzzles · '+(i+1)+' of 5';const c=Math.floor((i-5)/5),step=(i-5)%5+1;return CHAPTERS[c].name+' · '+step+' of 5 — '+CHAPTERS[c].hint}
 function chips(){
- $('#lv').innerHTML='';
- LV.forEach((l,i)=>{const b=document.createElement('button');b.className=i==cur?'on':'';
-  b.innerHTML=(i+1)+'<small>'+('★'.repeat(prog[i]||0)||'')+'</small>';b.onclick=()=>load(i);$('#lv').appendChild(b)});
+ const nav=$('#lv');nav.innerHTML='';
+ LV.forEach((l,i)=>{const b=document.createElement('button');b.className=i==cur?'on':'';b.setAttribute('aria-label','Level '+(i+1)+(prog[i]?' · '+prog[i]+' stars':''));
+  b.innerHTML=(i+1)+'<small>'+('★'.repeat(prog[i]||0)||'')+'</small>';b.onclick=()=>load(i);nav.appendChild(b)});
+ const active=nav.querySelector('.on');if(active)nav.scrollLeft=active.offsetLeft-nav.offsetLeft-(nav.clientWidth-active.clientWidth)/2;
 }
 function load(i){
  dailyMode=false;cur=i;const rows=LV[i].t;H=rows.length;W=Math.max(...rows.map(r=>r.length));
- Wl=new Set();T=new Set();B=[];
+ Wl=new Set();T=new Set();B=[];Ice=new Set();Belts=new Map();PortalTiles=new Map();Portals=new Map();Switches=new Set();Gates=new Set();OneWay=new Map();
  rows.forEach((r,y)=>[...r.padEnd(W)].forEach((c,x)=>{
-  if(c=='#')Wl.add(key(x,y));if(c=='.')T.add(key(x,y));if(c=='$')B.push([x,y]);if(c=='@')P=[x,y]}));
+  const k=key(x,y);if(c=='#')Wl.add(k);if(c=='.')T.add(k);if(c=='s'){Switches.add(k);T.add(k)}if(c=='g')Gates.add(k);
+  if(c=='~')Ice.add(k);if(BELT_DIR[c])Belts.set(k,BELT_DIR[c]);if(ARROW_DIR[c])OneWay.set(k,ARROW_DIR[c]);
+  if(/[ab cdefhi]/.test(c)&&c!==' ')PortalTiles.set(c,k);if(c=='$')B.push([x,y]);if(c=='@')P=[x,y]}));
+ PORTAL_PAIRS.forEach(([a,b])=>{if(PortalTiles.has(a)&&PortalTiles.has(b)){Portals.set(PortalTiles.get(a),PortalTiles.get(b));Portals.set(PortalTiles.get(b),PortalTiles.get(a));T.add(PortalTiles.get(b))}});
  Fl=new Set();const q=[P.slice()];Fl.add(key(...P));
  while(q.length){const[x,y]=q.pop();[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const nx=x+a,ny=y+b;if(!wall(nx,ny)&&!Fl.has(key(nx,ny))){Fl.add(key(nx,ny));q.push([nx,ny])}})}
  hist=[];moves=0;pushes=0;done=false;$('#ov').hidden=true;$('#pr').textContent=LV[i].m;
- chips();size();stats();draw();dailyStatus();
+ $('#chapter').textContent=chapterText(i);chips();size();stats();draw();dailyStatus();
 }
 function size(){
  dpr=window.devicePixelRatio||1;
@@ -117,7 +181,15 @@ function draw(){
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const k=key(x,y);
   if(Wl.has(k)){ctx.fillStyle=C('--wall');rr(x*t+1,y*t+1,t-2,t-2,t*.16);ctx.fill();ctx.fillStyle=C('--wall2');rr(x*t+4,y*t+4,t-8,t*.22,t*.08);ctx.fill()}
-  else if(Fl.has(k)){ctx.fillStyle=(x+y)%2?C('--fl1'):C('--fl2');ctx.fillRect(x*t,y*t,t,t)}
+  else if(!Wl.has(k)){
+   ctx.fillStyle=(x+y)%2?C('--fl1'):C('--fl2');ctx.fillRect(x*t,y*t,t,t);
+   if(Ice.has(k)){ctx.fillStyle=C('--ice');ctx.fillRect(x*t+2,y*t+2,t-4,t-4);ctx.strokeStyle='#ffffff99';ctx.lineWidth=Math.max(1,t*.035);ctx.beginPath();ctx.moveTo(x*t+t*.2,y*t+t*.75);ctx.lineTo(x*t+t*.75,y*t+t*.2);ctx.stroke()}
+   if(Belts.has(k)){const [ax,ay]=Belts.get(k),symbol=ax===1?'→':ax===-1?'←':ay===1?'↓':'↑';ctx.fillStyle=C('--belt');ctx.fillRect(x*t+2,y*t+2,t-4,t-4);ctx.fillStyle=C('--fg');ctx.font=`${t*.65}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(symbol,x*t+t/2,y*t+t/2)}
+   if(OneWay.has(k)){const [ax,ay]=OneWay.get(k);ctx.fillStyle=C('--wall2');ctx.font=`bold ${t*.65}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ax===1?'→':ax===-1?'←':ay===1?'↓':'↑',x*t+t/2,y*t+t/2)}
+   if(PortalTiles.has([...PortalTiles].find(([,v])=>v===k)?.[0])){const label=[...PortalTiles].find(([,v])=>v===k)?.[0];ctx.fillStyle=label==='a'||label==='c'||label==='e'||label==='h'?'#9c5de5':'#26a9a1';ctx.beginPath();ctx.arc(x*t+t/2,y*t+t/2,t*.36,0,7);ctx.fill();ctx.fillStyle='white';ctx.font=`bold ${t*.38}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label.toUpperCase(),x*t+t/2,y*t+t/2)}
+   if(Switches.has(k)){ctx.fillStyle=gateOpen()?C('--ok'):C('--gate');ctx.fillRect(x*t+t*.2,y*t+t*.2,t*.6,t*.6);ctx.fillStyle='#fff';ctx.font=`bold ${t*.45}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('S',x*t+t/2,y*t+t/2)}
+   if(Gates.has(k)){ctx.fillStyle=gateOpen()?C('--ok'):C('--gate');ctx.fillRect(x*t+2,y*t+2,t-4,t-4);if(!gateOpen()){ctx.strokeStyle='#fff9';ctx.lineWidth=Math.max(2,t*.07);ctx.beginPath();ctx.moveTo(x*t+t*.3,y*t+t*.15);ctx.lineTo(x*t+t*.3,y*t+t*.85);ctx.moveTo(x*t+t*.7,y*t+t*.15);ctx.lineTo(x*t+t*.7,y*t+t*.85);ctx.stroke()}}
+  }
   if(T.has(k)){ctx.strokeStyle=C('--pad');ctx.lineWidth=Math.max(3,t*.08);ctx.beginPath();ctx.arc(x*t+t/2,y*t+t/2,t*.26,0,7);ctx.stroke();ctx.fillStyle=C('--pad');ctx.beginPath();ctx.arc(x*t+t/2,y*t+t/2,t*.09,0,7);ctx.fill()}
  }
  B.forEach(([x,y])=>{const on=T.has(key(x,y)),px=x*t+t*.09,py=y*t+t*.09,s=t*.82;
@@ -132,11 +204,35 @@ function draw(){
  ctx.fillStyle=C('--pad');ctx.beginPath();ctx.arc(cx,cy-t*.5,t*.05,0,7);ctx.fill();
 }
 const snap=()=>({p:P.slice(),b:B.map(b=>b.slice()),m:moves,s:pushes});
+function crateStepable(x,y,dx,dy,bi){
+ const k=key(x,y);if(wall(x,y)||B.some((b,j)=>j!==bi&&b[0]===x&&b[1]===y)||P&&P[0]===x&&P[1]===y)return false;
+ const one=OneWay.get(k);return !one||(one[0]===dx&&one[1]===dy);
+}
+function moveCrate(bi,dx,dy){
+ let [x,y]=B[bi],nx=x+dx,ny=y+dy;if(!crateStepable(nx,ny,dx,dy,bi))return false;
+ B[bi]=[nx,ny];let teleported=false;
+ for(let guard=0;guard<W*H*2;guard++){
+  const k=key(...B[bi]);
+  if(!teleported&&Portals.has(k)){
+   const exit=Portals.get(k),ex=exit%W,ey=Math.floor(exit/W);
+   if(crateStepable(ex,ey,dx,dy,bi)){B[bi]=[ex,ey];teleported=true;continue}
+  }
+  if(Ice.has(k)){
+   const ax=B[bi][0]+dx,ay=B[bi][1]+dy;if(!crateStepable(ax,ay,dx,dy,bi))break;B[bi]=[ax,ay];continue;
+  }
+  if(Belts.has(k)){
+   const [bx,by]=Belts.get(k),ax=B[bi][0]+bx,ay=B[bi][1]+by;
+   if(!crateStepable(ax,ay,bx,by,bi))break;B[bi]=[ax,ay];continue;
+  }
+  break;
+ }
+ return true;
+}
 function move(dx,dy){
  if(done)return;
  const nx=P[0]+dx,ny=P[1]+dy;if(wall(nx,ny))return;
  const bi=B.findIndex(b=>b[0]==nx&&b[1]==ny);
- if(bi>=0){const mx=nx+dx,my=ny+dy;if(wall(mx,my)||B.some(b=>b[0]==mx&&b[1]==my))return;hist.push(snap());B[bi]=[mx,my];pushes++}
+ if(bi>=0){if(!crateStepable(nx+dx,ny+dy,dx,dy,bi))return;hist.push(snap());if(!moveCrate(bi,dx,dy)){hist.pop();return}pushes++}
  else hist.push(snap());
  P=[nx,ny];moves++;stats();draw();
  if(B.every(b=>T.has(key(b[0],b[1]))))win();
