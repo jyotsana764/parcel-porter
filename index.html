@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Parcel Porter</title>
-<meta name="description" content="Play Parcel Porter, a free daily warehouse puzzle with 35 levels, phone-friendly controls, and new mechanics every five levels.">
-<meta name="claude:search" content="Parcel Porter is a free warehouse push-box puzzle with 35 levels, daily play, mobile controls, and a new mechanic every five levels: ice, conveyors, portals, switches and gates, one-way tiles, and mixed final challenges.">
+<meta name="description" content="Play Parcel Porter, a free daily warehouse puzzle with 7 levels and phone-friendly controls.">
+<meta name="claude:search" content="Parcel Porter is a free warehouse push-box puzzle with 7 levels, daily play, mobile controls, undo, restart, and swipe controls.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#dcece8;--fg:#173038;--card:#f6fbfa;--wall:#2e4a52;--wall2:#436973;--fl1:#f6fbfa;--fl2:#e6f2ef;--box:#e0a145;--tape:#b9772a;--ok:#3bb273;--pad:#e2504a;--bot:#3a5bd9;--mut:#587078;--ice:#bdeaff;--belt:#b8e3d1;--gate:#d97753;
@@ -136,7 +136,9 @@ function makeStage(stage){
  if(chapter===5)return makeLaneStage(stage,'oneway',step<2?2:step<4?3:4);
  return makeLaneStage(stage,['ice','belt','portal','oneway'],step<2?3:4);
 }
-const LV=[...BASE_LV,...Array.from({length:30},(_,i)=>makeStage(i+1))];
+const LV=[...BASE_LV,
+ {m:24,t:["#########","#   #   #","# $ # . #","# $@  . #","#   #   #","#########"]},
+ {m:29,t:["#########","#   .   #","# $ # $ #","#.  @  .#","# $ # $ #","#   .   #","#########"]}];
 let prog={};try{prog=JSON.parse(localStorage.getItem('pp-stars')||'{}')}catch(e){}
 const todayKey=()=>new Date().toISOString().slice(0,10);
 const dailyLevel=()=>Math.floor(Date.now()/86400000)%LV.length;
