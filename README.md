@@ -2,9 +2,9 @@
 
 A lightweight, mobile-friendly warehouse puzzle game. Push every parcel onto a red pad; you can push but cannot pull.
 
-## 35 levels
+## 7 levels
 
-The game has seven classic puzzles followed by six five-level chapters. Each chapter introduces a new mechanic: sliding ice, conveyors, paired portals, switches and gates, one-way tracks, then a mixed warehouse gauntlet. Later stages add more crates and combine mechanics.
+The game has seven classic warehouse puzzles that become progressively harder.
 
 ## Daily play
 
