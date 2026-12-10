@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Parcel Porter</title>
+<meta name="claude:search" content="Parcel Porter is a push-box puzzle game in the style of Sokoban. Guide a small delivery robot through 7 warehouse levels, pushing parcels onto the red drop pads. Includes undo, restart, move counter, star ratings against a perfect-solution par, keyboard, swipe and on-screen controls. Every level is verified solvable.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#dcece8;--fg:#173038;--card:#f6fbfa;--wall:#2e4a52;--wall2:#436973;--fl1:#f6fbfa;--fl2:#e6f2ef;--box:#e0a145;--tape:#b9772a;--ok:#3bb273;--pad:#e2504a;--bot:#3a5bd9;--mut:#587078;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1b1e;--fg:#e4f2ef;--card:#16292e;--wall:#3d5c66;--wall2:#587f8b;--fl1:#1a323a;--fl2:#173039;--mut:#8fb0b8}}
+:root[data-theme="dark"]{--bg:#0e1b1e;--fg:#e4f2ef;--card:#16292e;--wall:#3d5c66;--wall2:#587f8b;--fl1:#1a323a;--fl2:#173039;--mut:#8fb0b8}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font:500 16px/1.4 Rubik,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+main{max-width:600px;margin:0 auto;padding:14px 14px 30px;text-align:center}
+h1{margin:0;font-size:clamp(1.8rem,7vw,2.5rem);font-weight:700;letter-spacing:-.02em}
+.sub{color:var(--mut);margin:2px 0 12px}
+.lv{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.lv button{min-width:46px;border:2px solid var(--wall);background:var(--card);color:var(--fg);border-radius:10px;padding:3px 6px;font:700 1rem Rubik,sans-serif;cursor:pointer;line-height:1.1}
+.lv button small{display:block;font-size:.65rem;color:var(--box);letter-spacing:1px;min-height:.8rem}
+.lv button.on{background:var(--wall);color:#fff}
+.st{display:flex;justify-content:center;gap:18px;margin-bottom:10px;font-weight:700}
+.st span b{color:var(--bot)}
+@media (prefers-color-scheme:dark){.st span b{color:#8fa6ff}}
+.wrap{position:relative;display:inline-block;max-width:100%}
+canvas{display:block;border-radius:14px;touch-action:none;background:var(--bg)}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0e1b1eb8;border-radius:14px;color:#fff}
+.ov[hidden]{display:none}
+.ov h2{margin:0;font-size:2rem}
+.ov .s{font-size:2rem;color:#ffc94d;letter-spacing:4px}
+.btn{font:700 1rem Rubik,sans-serif;background:var(--wall);color:#fff;border:0;border-radius:10px;padding:10px 20px;min-height:44px;cursor:pointer;margin:3px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.btn.alt{background:var(--card);color:var(--fg);border:2px solid var(--wall)}
+.ov .btn{background:var(--ok)}
+.pad{display:grid;grid-template-columns:repeat(3,60px);grid-template-rows:repeat(2,60px);gap:6px;justify-content:center;margin:14px 0 6px}
+.pad button{background:var(--card);border:2px solid var(--wall);border-radius:12px;font-size:1.4rem;color:var(--fg);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.pad button:active{background:var(--wall);color:#fff}
+.pad button:focus-visible,.btn:focus-visible,.lv button:focus-visible{outline:3px solid var(--bot);outline-offset:2px}
+.tip{font-size:.85rem;color:var(--mut)}
+.touch{display:none}
+@media (max-width:600px){
+ main{padding:10px 10px calc(20px + env(safe-area-inset-bottom,0px))}
+ h1{font-size:1.8rem}
+ .sub{margin:2px 0 8px}
+ .lv{gap:5px;margin-bottom:8px}
+ .lv button{min-width:44px;min-height:44px;padding:5px}
+ .st{gap:14px;margin-bottom:7px;font-size:.95rem}
+ .pad{grid-template-columns:repeat(3,68px);grid-template-rows:repeat(2,68px);gap:7px;margin:10px 0 8px}
+ .pad button{border-radius:16px;font-size:1.6rem}
+ .touch{display:inline}
+ .desk{display:none}
+ .tip{margin:8px 0}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Parcel Porter</h1>
+<p class="sub">Push every parcel onto a red pad. You can only push, never pull.</p>
+<div class="lv" id="lv"></div>
+<button class="btn" id="daily">Today's challenge</button><p class="sub" id="dailyStatus" aria-live="polite"></p>
+<div class="st"><span>Moves <b id="mv">0</b></span><span>Pushes <b id="ps">0</b></span><span>Par <b id="pr">0</b></span></div>
+<div class="wrap" id="wrap"><canvas id="cv"></canvas>
+ <div class="ov" id="ov" hidden><div><h2>Delivered!</h2><p class="s" id="stars"></p><p id="res"></p><button class="btn" id="next">Next level</button><button class="btn alt" id="rp">Replay</button></div></div></div>
+<div class="pad">
+ <span></span><button id="u" aria-label="Up">▲</button><span></span>
+ <button id="l" aria-label="Left">◀</button><button id="d" aria-label="Down">▼</button><button id="r" aria-label="Right">▶</button>
+</div>
+<div><button class="btn alt" id="undo">Undo</button><button class="btn alt" id="rs">Restart</button></div>
+<p class="tip"><span class="desk">Keys: arrows or WASD to move, Z to undo, R to restart. You can also swipe on the board.</span><span class="touch">Swipe the board or tap the arrows. Use Undo if you get stuck.</span></p>
+</main>
+<script>
+const $=s=>document.querySelector(s),cv=$('#cv'),ctx=cv.getContext('2d');
+/* m = perfect-solution move count, verified by a solver */
+const LV=[
+ {m:6,t:["#######","#     #","#  $  #","# @  .#","#     #","#######"]},
+ {m:7,t:["#######","#.    #","# $$ .#","#  @  #","#######"]},
+ {m:11,t:["#######","#  #  #","# $ . #","#  @  #","# $ . #","#  #  #","#######"]},
+ {m:18,t:["########","#  ..  #","# $$ # #","#  @   #","# $ $  #","#  ..  #","########"]},
+ {m:23,t:["########","#      #","# .$$. #","#  @   #","# .$$. #","#      #","########"]},
+ {m:24,t:["#########","#   #   #","# $ # . #","# $@  . #","#   #   #","#########"]},
+ {m:29,t:["#########","#   .   #","# $ # $ #","#.  @  .#","# $ # $ #","#   .   #","#########"]}];
+let prog={};try{prog=JSON.parse(localStorage.getItem('pp-stars')||'{}')}catch(e){}
+const todayKey=()=>new Date().toISOString().slice(0,10);
+const dailyLevel=()=>Math.floor(Date.now()/86400000)%LV.length;
+let dailyMode=false;
+function dailyStatus(){let saved={};try{saved=JSON.parse(localStorage.getItem('pp-daily')||'{}')}catch(e){}const complete=saved.date===todayKey();$('#dailyStatus').textContent=complete?'Daily challenge complete — come back tomorrow!':'A fresh warehouse every day. Progress saves on this device.';$('#daily').textContent=complete?'Today’s challenge complete':'Today’s challenge · Level '+(dailyLevel()+1)}
+let cur=0,W,H,T,Wl,Fl,P,B,hist,moves,pushes,done,tile=40,dpr=1;
+const key=(x,y)=>y*W+x,wall=(x,y)=>x<0||y<0||x>=W||y>=H||Wl.has(key(x,y));
+const starsFor=(n,m)=>n<=Math.ceil(m*1.3)?3:n<=Math.ceil(m*1.8)?2:1;
+function chips(){
+ $('#lv').innerHTML='';
+ LV.forEach((l,i)=>{const b=document.createElement('button');b.className=i==cur?'on':'';
+  b.innerHTML=(i+1)+'<small>'+('★'.repeat(prog[i]||0)||'')+'</small>';b.onclick=()=>load(i);$('#lv').appendChild(b)});
+}
+function load(i){
+ dailyMode=false;cur=i;const rows=LV[i].t;H=rows.length;W=Math.max(...rows.map(r=>r.length));
+ Wl=new Set();T=new Set();B=[];
+ rows.forEach((r,y)=>[...r.padEnd(W)].forEach((c,x)=>{
+  if(c=='#')Wl.add(key(x,y));if(c=='.')T.add(key(x,y));if(c=='$')B.push([x,y]);if(c=='@')P=[x,y]}));
+ Fl=new Set();const q=[P.slice()];Fl.add(key(...P));
+ while(q.length){const[x,y]=q.pop();[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const nx=x+a,ny=y+b;if(!wall(nx,ny)&&!Fl.has(key(nx,ny))){Fl.add(key(nx,ny));q.push([nx,ny])}})}
+ hist=[];moves=0;pushes=0;done=false;$('#ov').hidden=true;$('#pr').textContent=LV[i].m;
+ chips();size();stats();draw();dailyStatus();
+}
+function size(){
+ dpr=window.devicePixelRatio||1;
+ const maxW=Math.min($('#wrap').parentElement.clientWidth-4,560),maxH=Math.min(innerHeight*(matchMedia('(max-width:600px)').matches?.38:.48),440);
+ tile=Math.max(20,Math.floor(Math.min(maxW/W,maxH/H,64)));
+ cv.style.width=W*tile+'px';cv.style.height=H*tile+'px';cv.width=W*tile*dpr;cv.height=H*tile*dpr;
+}
+function stats(){$('#mv').textContent=moves;$('#ps').textContent=pushes}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function draw(){
+ const cs=getComputedStyle(document.documentElement),C=n=>cs.getPropertyValue(n).trim(),t=tile;
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W*t,H*t);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const k=key(x,y);
+  if(Wl.has(k)){ctx.fillStyle=C('--wall');rr(x*t+1,y*t+1,t-2,t-2,t*.16);ctx.fill();ctx.fillStyle=C('--wall2');rr(x*t+4,y*t+4,t-8,t*.22,t*.08);ctx.fill()}
+  else if(Fl.has(k)){ctx.fillStyle=(x+y)%2?C('--fl1'):C('--fl2');ctx.fillRect(x*t,y*t,t,t)}
+  if(T.has(k)){ctx.strokeStyle=C('--pad');ctx.lineWidth=Math.max(3,t*.08);ctx.beginPath();ctx.arc(x*t+t/2,y*t+t/2,t*.26,0,7);ctx.stroke();ctx.fillStyle=C('--pad');ctx.beginPath();ctx.arc(x*t+t/2,y*t+t/2,t*.09,0,7);ctx.fill()}
+ }
+ B.forEach(([x,y])=>{const on=T.has(key(x,y)),px=x*t+t*.09,py=y*t+t*.09,s=t*.82;
+  ctx.fillStyle=on?C('--ok'):C('--box');rr(px,py,s,s,t*.12);ctx.fill();
+  ctx.strokeStyle=on?'#1f7a4d':C('--tape');ctx.lineWidth=Math.max(3,t*.1);
+  ctx.beginPath();ctx.moveTo(px+s/2,py);ctx.lineTo(px+s/2,py+s);ctx.moveTo(px,py+s/2);ctx.lineTo(px+s,py+s/2);ctx.stroke()});
+ const[x,y]=P,cx=x*t+t/2,cy=y*t+t/2;
+ ctx.fillStyle=C('--bot');ctx.beginPath();ctx.arc(cx,cy,t*.36,0,7);ctx.fill();
+ ctx.fillStyle='#fff';[-1,1].forEach(d=>{ctx.beginPath();ctx.arc(cx+d*t*.14,cy-t*.04,t*.08,0,7);ctx.fill()});
+ ctx.fillStyle='#173038';[-1,1].forEach(d=>{ctx.beginPath();ctx.arc(cx+d*t*.14,cy-t*.03,t*.035,0,7);ctx.fill()});
+ ctx.strokeStyle=C('--bot');ctx.lineWidth=Math.max(2,t*.05);ctx.beginPath();ctx.moveTo(cx,cy-t*.36);ctx.lineTo(cx,cy-t*.48);ctx.stroke();
+ ctx.fillStyle=C('--pad');ctx.beginPath();ctx.arc(cx,cy-t*.5,t*.05,0,7);ctx.fill();
+}
+const snap=()=>({p:P.slice(),b:B.map(b=>b.slice()),m:moves,s:pushes});
+function move(dx,dy){
+ if(done)return;
+ const nx=P[0]+dx,ny=P[1]+dy;if(wall(nx,ny))return;
+ const bi=B.findIndex(b=>b[0]==nx&&b[1]==ny);
+ if(bi>=0){const mx=nx+dx,my=ny+dy;if(wall(mx,my)||B.some(b=>b[0]==mx&&b[1]==my))return;hist.push(snap());B[bi]=[mx,my];pushes++}
+ else hist.push(snap());
+ P=[nx,ny];moves++;stats();draw();
+ if(B.every(b=>T.has(key(b[0],b[1]))))win();
+}
+function win(){
+ done=true;const s=starsFor(moves,LV[cur].m);
+ if(dailyMode){try{localStorage.setItem('pp-daily',JSON.stringify({date:todayKey(),level:cur,stars:s,moves}))}catch(e){}dailyStatus()}
+ if(s>(prog[cur]||0)){prog[cur]=s;try{localStorage.setItem('pp-stars',JSON.stringify(prog))}catch(e){}}
+ chips();$('#stars').textContent='★'.repeat(s)+'☆'.repeat(3-s);
+ $('#res').textContent=moves+' moves. Perfect is '+LV[cur].m+'.';
+ const last=cur==LV.length-1;$('#next').textContent=dailyMode?'Back to levels':last?'Back to level 1':'Next level';
+ setTimeout(()=>{$('#ov').hidden=false},350);
+}
+function undo(){if(!hist.length||done)return;const s=hist.pop();P=s.p;B=s.b;moves=s.m;pushes=s.s;stats();draw()}
+$('#daily').onclick=()=>{load(dailyLevel());dailyMode=true;dailyStatus()};
+$('#next').onclick=()=>{if(dailyMode){load(0)}else load((cur+1)%LV.length)};$('#rp').onclick=()=>{const wasDaily=dailyMode;load(cur);dailyMode=wasDaily;dailyStatus()};
+$('#undo').onclick=undo;$('#rs').onclick=()=>{const wasDaily=dailyMode;load(cur);dailyMode=wasDaily;dailyStatus()};
+[['u',0,-1],['d',0,1],['l',-1,0],['r',1,0]].forEach(([id,a,b])=>$('#'+id).onclick=()=>move(a,b));
+addEventListener('keydown',e=>{
+ const m={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]}[e.key];
+ if(m){e.preventDefault();move(...m)}else if(e.key=='z'||e.key=='Z')undo();else if(e.key=='r'||e.key=='R')load(cur)});
+let sx,sy;
+cv.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;
+ if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+ Math.abs(dx)>Math.abs(dy)?move(dx>0?1:-1,0):move(0,dy>0?1:-1)});
+cv.addEventListener('pointercancel',()=>{sx=sy=null});
+addEventListener('resize',()=>{size();draw()});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',draw);
+let first=0;while(first<LV.length-1&&prog[first])first++;
+load(first);
+</script>
+</body>
+</html>
+
